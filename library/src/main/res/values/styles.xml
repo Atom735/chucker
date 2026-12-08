@@ -15,6 +15,9 @@
       <item name="colorOnError">@color/chucker_color_on_error</item>
       <item name="android:textDirection">locale</item>
       <item name="android:textAlignment">viewStart</item>
+      <item name="android:statusBarColor">@color/chucker_color_primary_variant</item>
+      <item name="android:navigationBarColor">@color/chucker_color_background</item>
+      <item name="android:windowDrawsSystemBarBackgrounds">true</item>
     </style>
 
     <style name="Chucker.Theme" parent="Chucker.BaseTheme"/>
