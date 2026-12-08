@@ -47,6 +47,8 @@
     <string name="chucker_log_details">Log details</string>
     <string name="chucker_session_details">Session</string>
     <string name="chucker_session_label">session</string>
+    <string name="chucker_tag_filter_all">All (%1$d)</string>
+    <string name="chucker_tag_filter_item">%1$s (%2$d)</string>
     <string name="chucker_clear_all_confirmation">Do you want to clear network history and logs?</string>
     <string name="chucker_filter_level">Min level</string>
     <string name="chucker_level_verbose">Verbose</string>

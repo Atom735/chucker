@@ -5,6 +5,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import com.chuckerteam.chucker.internal.data.entity.LogRecord
+import com.chuckerteam.chucker.internal.data.entity.TagCount
 
 @Dao
 internal interface LogRecordDao {
@@ -24,6 +25,33 @@ internal interface LogRecordDao {
             "ORDER BY timestamp DESC, id DESC"
     )
     fun getStandaloneFiltered(minPriority: Int, query: String): LiveData<List<LogRecord>>
+
+    @Query(
+        "SELECT * FROM logs WHERE session_id IS NULL AND priority >= :minPriority " +
+            "AND tag IN (:tags) " +
+            "ORDER BY timestamp DESC, id DESC"
+    )
+    fun getStandaloneByTags(minPriority: Int, tags: List<String>): LiveData<List<LogRecord>>
+
+    @Query(
+        "SELECT * FROM logs WHERE session_id IS NULL AND priority >= :minPriority " +
+            "AND tag IN (:tags) " +
+            "AND (tag LIKE :query OR message LIKE :query) " +
+            "ORDER BY timestamp DESC, id DESC"
+    )
+    fun getStandaloneByTagsFiltered(
+        minPriority: Int,
+        tags: List<String>,
+        query: String
+    ): LiveData<List<LogRecord>>
+
+    @Query(
+        "SELECT tag AS tag, COUNT(*) AS count FROM logs " +
+            "WHERE session_id IS NULL AND priority >= :minPriority " +
+            "AND tag IS NOT NULL AND tag != '' " +
+            "GROUP BY tag ORDER BY count DESC, tag ASC"
+    )
+    fun getStandaloneTagCounts(minPriority: Int): LiveData<List<TagCount>>
 
     @Query(
         "SELECT * FROM logs WHERE session_id = :sessionId " +
