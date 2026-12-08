@@ -17,6 +17,7 @@ public final class com/chuckerteam/chucker/api/ChuckerCollector {
 	public synthetic fun <init> (Landroid/content/Context;ZLcom/chuckerteam/chucker/api/RetentionManager$Period;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getShowNotification ()Z
 	public final fun onLog (ILjava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public fun openSession (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/chuckerteam/chucker/api/ChuckerLogSession;
 	public static synthetic fun onLog$default (Lcom/chuckerteam/chucker/api/ChuckerCollector;ILjava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)V
 	public final fun setShowNotification (Z)V
 	public final fun writeTransactions (Landroid/content/Context;Ljava/lang/Long;Lcom/chuckerteam/chucker/api/ExportFormat;)Landroid/net/Uri;

@@ -31,9 +31,10 @@ internal class LogsListFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val viewBinding = binding ?: return
 
-        logsAdapter = LogAdapter { logId ->
-            LogActivity.start(requireContext(), logId)
-        }
+        logsAdapter = LogAdapter(
+            onMessageClick = { logId -> LogActivity.start(requireContext(), logId) },
+            onSessionClick = { sessionId -> LogSessionActivity.start(requireContext(), sessionId) }
+        )
 
         viewBinding.logsRecyclerView.apply {
             setHasFixedSize(true)
@@ -43,9 +44,9 @@ internal class LogsListFragment : Fragment() {
             adapter = logsAdapter
         }
 
-        viewModel.logs.observe(viewLifecycleOwner) { records ->
-            logsAdapter.submitList(records)
-            viewBinding.emptyLogsView.isVisible = records.isEmpty()
+        viewModel.logFeed.observe(viewLifecycleOwner) { items ->
+            logsAdapter.submitList(items)
+            viewBinding.emptyLogsView.isVisible = items.isEmpty()
         }
     }
 

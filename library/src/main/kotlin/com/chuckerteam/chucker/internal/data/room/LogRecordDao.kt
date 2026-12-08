@@ -12,21 +12,24 @@ internal interface LogRecordDao {
     @Insert
     suspend fun insert(record: LogRecord): Long
 
-    @Query("SELECT * FROM logs ORDER BY timestamp DESC, id DESC")
-    fun getSorted(): LiveData<List<LogRecord>>
+    @Query(
+        "SELECT * FROM logs WHERE session_id IS NULL AND priority >= :minPriority " +
+            "ORDER BY timestamp DESC, id DESC"
+    )
+    fun getStandaloneByMinPriority(minPriority: Int): LiveData<List<LogRecord>>
 
     @Query(
-        "SELECT * FROM logs WHERE priority >= :minPriority " +
+        "SELECT * FROM logs WHERE session_id IS NULL AND priority >= :minPriority " +
             "AND (tag LIKE :query OR message LIKE :query) " +
             "ORDER BY timestamp DESC, id DESC"
     )
-    fun getFiltered(minPriority: Int, query: String): LiveData<List<LogRecord>>
+    fun getStandaloneFiltered(minPriority: Int, query: String): LiveData<List<LogRecord>>
 
     @Query(
-        "SELECT * FROM logs WHERE priority >= :minPriority " +
-            "ORDER BY timestamp DESC, id DESC"
+        "SELECT * FROM logs WHERE session_id = :sessionId " +
+            "ORDER BY timestamp ASC, id ASC"
     )
-    fun getByMinPriority(minPriority: Int): LiveData<List<LogRecord>>
+    fun getBySession(sessionId: Long): LiveData<List<LogRecord>>
 
     @Query("SELECT * FROM logs WHERE id = :id")
     fun getById(id: Long): LiveData<LogRecord?>
@@ -36,6 +39,9 @@ internal interface LogRecordDao {
 
     @Query("DELETE FROM logs WHERE timestamp <= :threshold")
     suspend fun deleteBefore(threshold: Long): Int
+
+    @Query("DELETE FROM logs WHERE session_id = :sessionId")
+    suspend fun deleteBySession(sessionId: Long): Int
 
     @Query(
         "DELETE FROM logs WHERE id NOT IN (" +

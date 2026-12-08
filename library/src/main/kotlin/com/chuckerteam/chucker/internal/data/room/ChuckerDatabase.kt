@@ -6,10 +6,11 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.chuckerteam.chucker.internal.data.entity.HttpTransaction
 import com.chuckerteam.chucker.internal.data.entity.LogRecord
+import com.chuckerteam.chucker.internal.data.entity.LogSession
 
 @Database(
-    entities = [HttpTransaction::class, LogRecord::class],
-    version = 10,
+    entities = [HttpTransaction::class, LogRecord::class, LogSession::class],
+    version = 11,
     exportSchema = false
 )
 internal abstract class ChuckerDatabase : RoomDatabase() {
@@ -17,6 +18,8 @@ internal abstract class ChuckerDatabase : RoomDatabase() {
     abstract fun transactionDao(): HttpTransactionDao
 
     abstract fun logDao(): LogRecordDao
+
+    abstract fun logSessionDao(): LogSessionDao
 
     companion object {
         private const val DB_NAME = "chucker.db"

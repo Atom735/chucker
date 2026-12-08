@@ -15,6 +15,7 @@ internal class ClearDatabaseService : JobIntentService() {
         scope.launch {
             RepositoryProvider.transaction().deleteAllTransactions()
             RepositoryProvider.log().deleteAllLogs()
+            RepositoryProvider.log().deleteAllSessions()
             NotificationHelper.clearBuffer()
             NotificationHelper(applicationContext).dismissNotifications()
         }

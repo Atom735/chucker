@@ -10,6 +10,7 @@ import com.chuckerteam.chucker.internal.data.repository.RepositoryProvider
 import com.chuckerteam.chucker.internal.support.HarUtils
 import com.chuckerteam.chucker.internal.support.JsonConverter
 import com.chuckerteam.chucker.internal.support.NotificationHelper
+import com.chuckerteam.chucker.internal.support.RealChuckerLogSession
 import com.chuckerteam.chucker.internal.support.TransactionDetailsHarSharable
 import com.chuckerteam.chucker.internal.support.TransactionListDetailsSharable
 import com.chuckerteam.chucker.internal.support.writeToFile
@@ -35,7 +36,7 @@ public class ChuckerCollector @JvmOverloads constructor(
     context: Context,
     public var showNotification: Boolean = true,
     retentionPeriod: RetentionManager.Period = RetentionManager.Period.ONE_WEEK
-) {
+) : ChuckerSessionFactory {
     private val retentionManager: RetentionManager = RetentionManager(context, retentionPeriod)
     private val notificationHelper: NotificationHelper = NotificationHelper(context)
     private val scope = MainScope()
@@ -98,7 +99,8 @@ public class ChuckerCollector @JvmOverloads constructor(
             priority = priority,
             tag = tag,
             message = message,
-            throwable = throwable?.let { stackTraceOf(it) }
+            throwable = throwable?.let { stackTraceOf(it) },
+            sessionId = null
         )
         scope.launch {
             withContext(Dispatchers.IO) {
@@ -106,6 +108,25 @@ public class ChuckerCollector @JvmOverloads constructor(
                 retentionManager.doMaintenance()
             }
         }
+    }
+
+    /**
+     * Open a structured log session (status timeline + nested messages).
+     * Also mirrors every event into logcat.
+     */
+    override fun openSession(
+        name: String,
+        tag: String?,
+        initialStatus: String
+    ): ChuckerLogSession {
+        val resolvedTag = tag?.takeIf { it.isNotBlank() } ?: name
+        return RealChuckerLogSession(
+            scope = scope,
+            doMaintenance = { retentionManager.doMaintenance() },
+            name = name,
+            tag = resolvedTag,
+            initialStatus = initialStatus
+        )
     }
 
     /**

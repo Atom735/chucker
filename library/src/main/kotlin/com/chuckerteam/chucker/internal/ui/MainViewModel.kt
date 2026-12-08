@@ -3,6 +3,7 @@ package com.chuckerteam.chucker.internal.ui
 import android.text.TextUtils
 import android.util.Log
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.switchMap
@@ -10,8 +11,10 @@ import androidx.lifecycle.viewModelScope
 import com.chuckerteam.chucker.internal.data.entity.HttpTransaction
 import com.chuckerteam.chucker.internal.data.entity.HttpTransactionTuple
 import com.chuckerteam.chucker.internal.data.entity.LogRecord
+import com.chuckerteam.chucker.internal.data.entity.LogSession
 import com.chuckerteam.chucker.internal.data.repository.RepositoryProvider
 import com.chuckerteam.chucker.internal.support.NotificationHelper
+import com.chuckerteam.chucker.internal.ui.log.LogListItem
 import kotlinx.coroutines.launch
 
 internal class MainViewModel : ViewModel() {
@@ -40,13 +43,47 @@ internal class MainViewModel : ViewModel() {
         }
     }
 
-    val logs: LiveData<List<LogRecord>> = logQuery.switchMap { query ->
+    private val standaloneLogs: LiveData<List<LogRecord>> = logQuery.switchMap { query ->
         with(RepositoryProvider.log()) {
             if (query.searchQuery.isBlank()) {
-                getLogsByMinPriority(query.minPriority)
+                getStandaloneLogs(query.minPriority)
             } else {
-                getFilteredLogs(query.minPriority, query.searchQuery)
+                getStandaloneFilteredLogs(query.minPriority, query.searchQuery)
             }
+        }
+    }
+
+    private val sessions: LiveData<List<LogSession>> = logQuery.switchMap { query ->
+        with(RepositoryProvider.log()) {
+            if (query.searchQuery.isBlank()) {
+                getSortedSessions()
+            } else {
+                getFilteredSessions(query.searchQuery)
+            }
+        }
+    }
+
+    val logFeed: LiveData<List<LogListItem>> = object : MediatorLiveData<List<LogListItem>>() {
+        private var latestSessions: List<LogSession> = emptyList()
+        private var latestLogs: List<LogRecord> = emptyList()
+
+        init {
+            addSource(sessions) { list ->
+                latestSessions = list.orEmpty()
+                emit()
+            }
+            addSource(standaloneLogs) { list ->
+                latestLogs = list.orEmpty()
+                emit()
+            }
+        }
+
+        private fun emit() {
+            val items = buildList {
+                latestSessions.forEach { add(LogListItem.SessionItem(it)) }
+                latestLogs.forEach { add(LogListItem.MessageItem(it)) }
+            }.sortedByDescending { it.sortKey }
+            value = items
         }
     }
 
@@ -71,6 +108,7 @@ internal class MainViewModel : ViewModel() {
         viewModelScope.launch {
             RepositoryProvider.transaction().deleteAllTransactions()
             RepositoryProvider.log().deleteAllLogs()
+            RepositoryProvider.log().deleteAllSessions()
         }
         NotificationHelper.clearBuffer()
     }

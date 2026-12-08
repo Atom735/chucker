@@ -4,6 +4,11 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+internal object LogRecordKind {
+    const val MESSAGE: String = "MESSAGE"
+    const val STATUS: String = "STATUS"
+}
+
 @Entity(tableName = "logs")
 internal data class LogRecord(
     @PrimaryKey(autoGenerate = true)
@@ -19,4 +24,8 @@ internal data class LogRecord(
     val message: String,
     @ColumnInfo(name = "throwable")
     val throwable: String? = null,
+    @ColumnInfo(name = "session_id", index = true)
+    val sessionId: Long? = null,
+    @ColumnInfo(name = "kind")
+    val kind: String = LogRecordKind.MESSAGE,
 )

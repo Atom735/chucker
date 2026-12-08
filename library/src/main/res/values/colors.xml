@@ -26,6 +26,13 @@
     <color name="chucker_log_error">#F44336</color>
     <color name="chucker_log_assert">#9C27B0</color>
 
+    <color name="chucker_session_open">#2196F3</color>
+    <color name="chucker_session_pending">#FF9800</color>
+    <color name="chucker_session_running">#3F51B5</color>
+    <color name="chucker_session_success">#4CAF50</color>
+    <color name="chucker_session_error">#F44336</color>
+    <color name="chucker_session_closed">#9E9E9E</color>
+
     <color name="chucker_background_span_color">#ffffff00</color>
     <color name="chucker_foreground_span_color">#ffff0000</color>
 
