@@ -1,1 +1,7 @@
-include ':sample', ':library', ':library-no-op'
+include ':library', ':library-no-op'
+
+// sample нужен только для standalone-сборки Chucker; в includeBuild (patient_rt_doctis)
+// он ломает конфигурацию из‑за несовместимости AGP/Gradle internals.
+if (gradle.parent == null) {
+    include ':sample'
+}

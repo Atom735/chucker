@@ -1,7 +1,8 @@
 buildscript {
     ext {
         kotlinVersion = '1.8.22'
-        androidGradleVersion = '8.0.2'
+        // Must match patient_rt_doctis AGP — composite builds forbid mixed AGP versions.
+        androidGradleVersion = '8.11.1'
         coroutineVersion = '1.7.1'
 
         // Google libraries
@@ -68,7 +69,9 @@ apply plugin: 'binary-compatibility-validator'
 apply plugin: 'io.codearte.nexus-staging'
 
 apiValidation {
-    ignoredProjects += ["sample"]
+    if (findProject(":sample") != null) {
+        ignoredProjects += ["sample"]
+    }
     ignoredPackages += [
             "com.chuckerteam.chucker.internal",
             "com.chuckerteam.chucker.databinding"
