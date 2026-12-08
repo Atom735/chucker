@@ -18,4 +18,13 @@ public class ChuckerCollector @JvmOverloads constructor(
         startTimestamp: Long?,
         exportFormat: ExportFormat = ExportFormat.LOG
     ): Uri? = null
+
+    public fun onLog(
+        priority: Int,
+        tag: String?,
+        message: String,
+        throwable: Throwable? = null
+    ) {
+        // Empty method for the library-no-op artifact
+    }
 }

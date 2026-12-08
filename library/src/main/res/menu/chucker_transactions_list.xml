@@ -8,6 +8,34 @@
         app:actionViewClass="androidx.appcompat.widget.SearchView"
         app:showAsAction="collapseActionView|ifRoom" />
     <item
+        android:id="@+id/filter_level"
+        android:title="@string/chucker_filter_level"
+        app:showAsAction="never">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item
+                    android:id="@+id/level_verbose"
+                    android:title="@string/chucker_level_verbose"
+                    android:checked="true" />
+                <item
+                    android:id="@+id/level_debug"
+                    android:title="@string/chucker_level_debug" />
+                <item
+                    android:id="@+id/level_info"
+                    android:title="@string/chucker_level_info" />
+                <item
+                    android:id="@+id/level_warn"
+                    android:title="@string/chucker_level_warn" />
+                <item
+                    android:id="@+id/level_error"
+                    android:title="@string/chucker_level_error" />
+                <item
+                    android:id="@+id/level_assert"
+                    android:title="@string/chucker_level_assert" />
+            </group>
+        </menu>
+    </item>
+    <item
         android:id="@+id/export"
         android:icon="@drawable/chucker_ic_share_white"
         android:title="@string/chucker_export"

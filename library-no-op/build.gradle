@@ -46,6 +46,7 @@ android {
 
 dependencies {
     api "com.squareup.okhttp3:okhttp:$okhttpVersion"
+    api "com.jakewharton.timber:timber:4.7.1"
     implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"
 }
 

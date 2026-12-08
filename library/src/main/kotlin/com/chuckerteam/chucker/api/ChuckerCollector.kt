@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.chuckerteam.chucker.R
 import com.chuckerteam.chucker.internal.data.entity.HttpTransaction
+import com.chuckerteam.chucker.internal.data.entity.LogRecord
 import com.chuckerteam.chucker.internal.data.har.log.Creator
 import com.chuckerteam.chucker.internal.data.repository.RepositoryProvider
 import com.chuckerteam.chucker.internal.support.HarUtils
@@ -16,6 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.PrintWriter
+import java.io.StringWriter
 
 /**
  * The collector responsible of collecting data from a [ChuckerInterceptor] and
@@ -77,6 +80,35 @@ public class ChuckerCollector @JvmOverloads constructor(
     }
 
     /**
+     * Store a log line (mirrors Pulse `LoggerStore.storeMessage`).
+     *
+     * @param priority Android log priority (`android.util.Log.VERBOSE`…`ASSERT`).
+     * @param tag Optional tag (e.g. Timber tag / GtmLogger label).
+     * @param message Log message body.
+     * @param throwable Optional throwable; stacktrace is persisted as text.
+     */
+    public fun onLog(
+        priority: Int,
+        tag: String?,
+        message: String,
+        throwable: Throwable? = null
+    ) {
+        val record = LogRecord(
+            timestamp = System.currentTimeMillis(),
+            priority = priority,
+            tag = tag,
+            message = message,
+            throwable = throwable?.let { stackTraceOf(it) }
+        )
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                RepositoryProvider.log().insertLog(record)
+                retentionManager.doMaintenance()
+            }
+        }
+    }
+
+    /**
      * Export the Chucker transactions to a file. Please note that this function is blocking
      * and performs Disk I/O. Make sure you run it on a separate thread or coroutine.
      *
@@ -120,5 +152,13 @@ public class ChuckerCollector @JvmOverloads constructor(
             context = context,
             fileName = "api_transactions.${exportFormat.extension}"
         )
+    }
+
+    private companion object {
+        fun stackTraceOf(throwable: Throwable): String {
+            val writer = StringWriter()
+            throwable.printStackTrace(PrintWriter(writer))
+            return writer.toString()
+        }
     }
 }

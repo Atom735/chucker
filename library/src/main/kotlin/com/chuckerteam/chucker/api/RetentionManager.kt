@@ -69,6 +69,8 @@ public class RetentionManager @JvmOverloads constructor(
 
     private suspend fun deleteSince(threshold: Long) {
         RepositoryProvider.transaction().deleteOldTransactions(threshold)
+        RepositoryProvider.log().deleteOldLogs(threshold)
+        RepositoryProvider.log().trimToLimit(MAX_LOG_RECORDS)
     }
 
     private fun isCleanupDue(now: Long) = now - getLastCleanup(now) > cleanupFrequency
@@ -101,6 +103,7 @@ public class RetentionManager @JvmOverloads constructor(
     private companion object {
         private const val PREFS_NAME = "chucker_preferences"
         private const val KEY_LAST_CLEANUP = "last_cleanup"
+        private const val MAX_LOG_RECORDS = 5_000
         private var lastCleanup: Long = 0
     }
 }

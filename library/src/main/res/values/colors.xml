@@ -19,6 +19,13 @@
     <color name="chucker_status_400">#FF9800</color>
     <color name="chucker_status_300">#0D47A1</color>
 
+    <color name="chucker_log_verbose">#9E9E9E</color>
+    <color name="chucker_log_debug">#2196F3</color>
+    <color name="chucker_log_info">#4CAF50</color>
+    <color name="chucker_log_warn">#FF9800</color>
+    <color name="chucker_log_error">#F44336</color>
+    <color name="chucker_log_assert">#9C27B0</color>
+
     <color name="chucker_background_span_color">#ffffff00</color>
     <color name="chucker_foreground_span_color">#ffff0000</color>
 

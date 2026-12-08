@@ -7,7 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.method.LinkMovementMethod
+import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.widget.Toast
@@ -17,9 +17,8 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
-import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.DividerItemDecoration
+import androidx.viewpager.widget.ViewPager
 import com.chuckerteam.chucker.R
 import com.chuckerteam.chucker.databinding.ChuckerActivityMainBinding
 import com.chuckerteam.chucker.internal.data.entity.HttpTransaction
@@ -31,8 +30,6 @@ import com.chuckerteam.chucker.internal.support.TransactionDetailsHarSharable
 import com.chuckerteam.chucker.internal.support.TransactionListDetailsSharable
 import com.chuckerteam.chucker.internal.support.shareAsFile
 import com.chuckerteam.chucker.internal.support.showDialog
-import com.chuckerteam.chucker.internal.ui.transaction.TransactionActivity
-import com.chuckerteam.chucker.internal.ui.transaction.TransactionAdapter
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -45,7 +42,7 @@ internal class MainActivity :
     private val viewModel: MainViewModel by viewModels()
 
     private lateinit var mainBinding: ChuckerActivityMainBinding
-    private lateinit var transactionsAdapter: TransactionAdapter
+    private var currentPage: Int = MainPagerAdapter.PAGE_NETWORK
 
     private val applicationName: CharSequence
         get() = applicationInfo.loadLabel(packageManager)
@@ -66,34 +63,21 @@ internal class MainActivity :
         super.onCreate(savedInstanceState)
 
         mainBinding = ChuckerActivityMainBinding.inflate(layoutInflater)
-        transactionsAdapter = TransactionAdapter(this) { transactionId ->
-            TransactionActivity.start(this, transactionId)
-        }
+        setContentView(mainBinding.root)
+        setSupportActionBar(mainBinding.toolbar)
+        mainBinding.toolbar.subtitle = applicationName
 
-        with(mainBinding) {
-            setContentView(root)
-            setSupportActionBar(toolbar)
-            toolbar.subtitle = applicationName
-
-            tutorialLink.movementMethod = LinkMovementMethod.getInstance()
-            transactionsRecyclerView.apply {
-                setHasFixedSize(true)
-                addItemDecoration(
-                    DividerItemDecoration(
-                        this@MainActivity,
-                        DividerItemDecoration.VERTICAL
-                    )
-                )
-                adapter = transactionsAdapter
+        val pagerAdapter = MainPagerAdapter(this, supportFragmentManager)
+        mainBinding.viewPager.adapter = pagerAdapter
+        mainBinding.tabLayout.setupWithViewPager(mainBinding.viewPager)
+        mainBinding.viewPager.addOnPageChangeListener(
+            object : ViewPager.SimpleOnPageChangeListener() {
+                override fun onPageSelected(position: Int) {
+                    currentPage = position
+                    invalidateOptionsMenu()
+                }
             }
-        }
-
-        viewModel.transactions.observe(
-            this
-        ) { transactionTuples ->
-            transactionsAdapter.submitList(transactionTuples)
-            mainBinding.tutorialGroup.isVisible = transactionTuples.isEmpty()
-        }
+        )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             handleNotificationsPermission()
@@ -132,6 +116,8 @@ internal class MainActivity :
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.chucker_transactions_list, menu)
         setUpSearch(menu)
+        menu.findItem(R.id.filter_level).isVisible = currentPage == MainPagerAdapter.PAGE_LOGS
+        menu.findItem(R.id.export).isVisible = currentPage == MainPagerAdapter.PAGE_NETWORK
         return super.onCreateOptionsMenu(menu)
     }
 
@@ -148,7 +134,7 @@ internal class MainActivity :
                 showDialog(
                     getClearDialogData(),
                     onPositiveClick = {
-                        viewModel.clearTransactions()
+                        viewModel.clearAll()
                     },
                     onNegativeClick = null
                 )
@@ -184,6 +170,36 @@ internal class MainActivity :
                 )
                 true
             }
+            R.id.level_verbose -> {
+                item.isChecked = true
+                viewModel.updateMinLogPriority(Log.VERBOSE)
+                true
+            }
+            R.id.level_debug -> {
+                item.isChecked = true
+                viewModel.updateMinLogPriority(Log.DEBUG)
+                true
+            }
+            R.id.level_info -> {
+                item.isChecked = true
+                viewModel.updateMinLogPriority(Log.INFO)
+                true
+            }
+            R.id.level_warn -> {
+                item.isChecked = true
+                viewModel.updateMinLogPriority(Log.WARN)
+                true
+            }
+            R.id.level_error -> {
+                item.isChecked = true
+                viewModel.updateMinLogPriority(Log.ERROR)
+                true
+            }
+            R.id.level_assert -> {
+                item.isChecked = true
+                viewModel.updateMinLogPriority(Log.ASSERT)
+                true
+            }
             else -> {
                 super.onOptionsItemSelected(item)
             }
@@ -193,7 +209,11 @@ internal class MainActivity :
     override fun onQueryTextSubmit(query: String): Boolean = true
 
     override fun onQueryTextChange(newText: String): Boolean {
-        viewModel.updateItemsFilter(newText)
+        if (currentPage == MainPagerAdapter.PAGE_LOGS) {
+            viewModel.updateLogsFilter(newText)
+        } else {
+            viewModel.updateNetworkFilter(newText)
+        }
         return true
     }
 
@@ -229,7 +249,7 @@ internal class MainActivity :
 
     private fun getClearDialogData(): DialogData = DialogData(
         title = getString(R.string.chucker_clear),
-        message = getString(R.string.chucker_clear_http_confirmation),
+        message = getString(R.string.chucker_clear_all_confirmation),
         positiveButtonText = getString(R.string.chucker_clear),
         negativeButtonText = getString(R.string.chucker_cancel)
     )

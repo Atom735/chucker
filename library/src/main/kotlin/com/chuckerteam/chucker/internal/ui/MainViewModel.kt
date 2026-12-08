@@ -1,6 +1,7 @@
 package com.chuckerteam.chucker.internal.ui
 
 import android.text.TextUtils
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -8,15 +9,22 @@ import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
 import com.chuckerteam.chucker.internal.data.entity.HttpTransaction
 import com.chuckerteam.chucker.internal.data.entity.HttpTransactionTuple
+import com.chuckerteam.chucker.internal.data.entity.LogRecord
 import com.chuckerteam.chucker.internal.data.repository.RepositoryProvider
 import com.chuckerteam.chucker.internal.support.NotificationHelper
 import kotlinx.coroutines.launch
 
 internal class MainViewModel : ViewModel() {
 
-    private val currentFilter = MutableLiveData("")
+    private data class LogQuery(
+        val minPriority: Int,
+        val searchQuery: String
+    )
 
-    val transactions: LiveData<List<HttpTransactionTuple>> = currentFilter.switchMap { searchQuery ->
+    private val networkFilter = MutableLiveData("")
+    private val logQuery = MutableLiveData(LogQuery(Log.VERBOSE, ""))
+
+    val transactions: LiveData<List<HttpTransactionTuple>> = networkFilter.switchMap { searchQuery ->
         with(RepositoryProvider.transaction()) {
             when {
                 searchQuery.isNullOrBlank() -> {
@@ -32,15 +40,37 @@ internal class MainViewModel : ViewModel() {
         }
     }
 
-    suspend fun getAllTransactions(): List<HttpTransaction> = RepositoryProvider.transaction().getAllTransactions()
-
-    fun updateItemsFilter(searchQuery: String) {
-        currentFilter.value = searchQuery
+    val logs: LiveData<List<LogRecord>> = logQuery.switchMap { query ->
+        with(RepositoryProvider.log()) {
+            if (query.searchQuery.isBlank()) {
+                getLogsByMinPriority(query.minPriority)
+            } else {
+                getFilteredLogs(query.minPriority, query.searchQuery)
+            }
+        }
     }
 
-    fun clearTransactions() {
+    suspend fun getAllTransactions(): List<HttpTransaction> =
+        RepositoryProvider.transaction().getAllTransactions()
+
+    fun updateNetworkFilter(searchQuery: String) {
+        networkFilter.value = searchQuery
+    }
+
+    fun updateLogsFilter(searchQuery: String) {
+        val current = logQuery.value ?: LogQuery(Log.VERBOSE, "")
+        logQuery.value = current.copy(searchQuery = searchQuery)
+    }
+
+    fun updateMinLogPriority(priority: Int) {
+        val current = logQuery.value ?: LogQuery(Log.VERBOSE, "")
+        logQuery.value = current.copy(minPriority = priority)
+    }
+
+    fun clearAll() {
         viewModelScope.launch {
             RepositoryProvider.transaction().deleteAllTransactions()
+            RepositoryProvider.log().deleteAllLogs()
         }
         NotificationHelper.clearBuffer()
     }

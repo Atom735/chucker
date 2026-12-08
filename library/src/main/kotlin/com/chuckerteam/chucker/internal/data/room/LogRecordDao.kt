@@ -1,0 +1,49 @@
+package com.chuckerteam.chucker.internal.data.room
+
+import androidx.lifecycle.LiveData
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import com.chuckerteam.chucker.internal.data.entity.LogRecord
+
+@Dao
+internal interface LogRecordDao {
+
+    @Insert
+    suspend fun insert(record: LogRecord): Long
+
+    @Query("SELECT * FROM logs ORDER BY timestamp DESC, id DESC")
+    fun getSorted(): LiveData<List<LogRecord>>
+
+    @Query(
+        "SELECT * FROM logs WHERE priority >= :minPriority " +
+            "AND (tag LIKE :query OR message LIKE :query) " +
+            "ORDER BY timestamp DESC, id DESC"
+    )
+    fun getFiltered(minPriority: Int, query: String): LiveData<List<LogRecord>>
+
+    @Query(
+        "SELECT * FROM logs WHERE priority >= :minPriority " +
+            "ORDER BY timestamp DESC, id DESC"
+    )
+    fun getByMinPriority(minPriority: Int): LiveData<List<LogRecord>>
+
+    @Query("SELECT * FROM logs WHERE id = :id")
+    fun getById(id: Long): LiveData<LogRecord?>
+
+    @Query("DELETE FROM logs")
+    suspend fun deleteAll(): Int
+
+    @Query("DELETE FROM logs WHERE timestamp <= :threshold")
+    suspend fun deleteBefore(threshold: Long): Int
+
+    @Query(
+        "DELETE FROM logs WHERE id NOT IN (" +
+            "SELECT id FROM logs ORDER BY timestamp DESC, id DESC LIMIT :limit" +
+            ")"
+    )
+    suspend fun trimToLimit(limit: Int): Int
+
+    @Query("SELECT COUNT(*) FROM logs")
+    suspend fun count(): Int
+}

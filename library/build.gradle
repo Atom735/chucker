@@ -84,6 +84,9 @@ dependencies {
 
     implementation "org.brotli:dec:$brotliVersion"
 
+    // Timber tree for Logs tab (GtmLogger / app logging → Chucker store)
+    api "com.jakewharton.timber:timber:4.7.1"
+
     api platform("com.squareup.okhttp3:okhttp-bom:$okhttpVersion")
     api "com.squareup.okhttp3:okhttp"
     testImplementation "com.squareup.okhttp3:mockwebserver"
